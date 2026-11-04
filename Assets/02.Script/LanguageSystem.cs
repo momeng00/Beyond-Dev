@@ -67,6 +67,13 @@ public class LanguageSystem : MonoBehaviour
         Debug.Log($"Language changed to: {newLanguage}");
 #endif
     }
+
+    // 한국어 옵션의 이벤트에서 호출한다.
+    public void SelectKorean() => ChangeLanguage(Language.Korean);
+
+    // 영어 옵션의 이벤트에서 호출한다.
+    public void SelectEnglish() => ChangeLanguage(Language.English);
+
     public string GetText(string key)
     {
         // 현재 언어의 딕셔너리가 존재하고, 그 안에 키가 있는지 확인

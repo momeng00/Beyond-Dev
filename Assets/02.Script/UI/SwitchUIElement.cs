@@ -4,13 +4,11 @@ using UnityEngine.UI;
 
 public class SwitchUIElement : CarouselUIElement
 {
+    protected override Graphic GetCurrentOptionText() => null;
+
     public Image leftImage;
     public Image rightImage;
     private Image currentImage;
-    private void Awake()
-    {
-        UnSelected();
-    }
     private void Start()
     {
 
@@ -41,16 +39,6 @@ public class SwitchUIElement : CarouselUIElement
 
         }
     }
-    public override void Selected()
-    {
-        PlaySelectionAnimation(FadeSelectionImage(image, 1f, 0.2f));
-    }
-
-    public override void UnSelected()
-    {
-        PlaySelectionAnimation(FadeSelectionImage(image, 0f, 0.2f));
-    }
-
     public void SwitchSelected()
     {
         Color color = currentImage.color;

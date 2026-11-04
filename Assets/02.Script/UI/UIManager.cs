@@ -208,7 +208,10 @@ public class UIManager : MonoBehaviour
             return;
 
         lastInputFrame = Time.frameCount;
-        HideLast();
+        if (showns.Last.Value is IUIInputHandler handler)
+            handler.HandleInput(KeyCode.Escape);
+        else
+            HideLast();
     }
 
     private void DispatchInput(KeyCode key)

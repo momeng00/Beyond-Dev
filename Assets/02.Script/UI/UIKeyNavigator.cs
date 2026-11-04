@@ -14,6 +14,18 @@ public class UIKeyNavigator : MonoBehaviour
 {  
     public List<UIElement> uiElements;
     [SerializeField]private UIElement currentElement;
+    public UIElement CurrentElement => currentElement;
+    private UIWindow ownerWindow;
+
+    internal bool CanProcessPointerInput
+    {
+        get
+        {
+            if (ownerWindow == null)
+                ownerWindow = GetComponentInParent<UIWindow>();
+            return isActiveAndEnabled && ownerWindow != null && ownerWindow.inputActionEnabled;
+        }
+    }
 
     //public List<UIElementGroup> uiElementGroups;
     //private Dictionary<string, List<UIElement>> uiElements; 그룹 자체를 UI가 관리하게 되므로 없어져도 될것같음
@@ -65,6 +77,12 @@ public class UIKeyNavigator : MonoBehaviour
     {
         if (uiElements == null || uiElements.Count == 0)
             return;
+
+        foreach (UIElement element in uiElements)
+        {
+            if (element != null)
+                element.BindNavigator(this);
+        }
 
         foreach (UIElement element in uiElements)
         {
@@ -157,26 +175,46 @@ public class UIKeyNavigator : MonoBehaviour
         }
     }
 
-    private void SetSelectedElement(UIElement element)
+    // 선택 표시를 옮긴 뒤 떠난 Carousel의 옵션을 확정한다.
+    public void SetSelectedElement(UIElement element)
     {
+        if (element == null || uiElements == null || !uiElements.Contains(element))
+            return;
+
+        if (currentElement == element)
+        {
+            // 초기 선택으로 지정된 항목도 선택 표시를 갱신한다.
+            currentElement.Selected();
+            return;
+        }
+
+        // 새 항목을 선택한 뒤 확정할 이전 Carousel.
+        CarouselUIElement previousCarousel = currentElement as CarouselUIElement;
         if (currentElement != null)
             currentElement.UnSelected();
 
         currentElement = element;
         currentElement.Selected();
-        // 값 조절 항목으로 이동했을 때 이전 Button의 포커스를 남기지 않는다.
-        if (!(currentElement is ButtonUIElement) && GetPointerSelectedButton() != null)
-            EventSystem.current.SetSelectedGameObject(null);
+
+        if (previousCarousel != null)
+            previousCarousel.ConfirmSelection();
+    }
+
+    // 창을 닫기 전에 현재 Carousel의 옵션을 확정한다.
+    public void ConfirmCurrentSelection()
+    {
+        if (currentElement is CarouselUIElement carousel && carousel != null)
+            carousel.ConfirmSelection();
     }
 
     public void SynchronizePointerSelection()
     {
-        ButtonUIElement button = GetPointerSelectedButton();
-        if (button != null && currentElement != button)
-            SetSelectedElement(button);
+        UIElement element = GetPointerSelectedElement();
+        if (element != null && currentElement != element)
+            SetSelectedElement(element);
     }
 
-    private ButtonUIElement GetPointerSelectedButton()
+    private UIElement GetPointerSelectedElement()
     {
         if (EventSystem.current == null || uiElements == null)
             return null;
@@ -187,9 +225,8 @@ public class UIKeyNavigator : MonoBehaviour
 
         foreach (UIElement element in uiElements)
         {
-            if (element is ButtonUIElement button && button.btn != null &&
-                button.btn.gameObject == selected)
-                return button;
+            if (element != null && element.OwnsSelection(selected))
+                return element;
         }
         return null;
     }

@@ -32,6 +32,8 @@ public class UIWindow : UIBase, IUI, IUIInputHandler
     }
     public bool inputActionEnabled { get { return ActionEnabled; } set { ActionEnabled = value; } }
     private bool ActionEnabled = false;
+    // 확정 또는 종료 이벤트에서 같은 창을 중복으로 닫지 않도록 한다.
+    private bool closeInProgress;
     // ----------------------------------------
 
     protected override void Awake()
@@ -75,15 +77,27 @@ public class UIWindow : UIBase, IUI, IUIInputHandler
        
     }
 
-    // UIBase의 Close 기능을 확장
+    // 마지막 옵션을 확정한 뒤 닫기 연출과 종료 이벤트를 실행한다.
     public override void Close()
     {
-        // 1. 부모의 Close 실행 (애니메이션 재생)
-        base.Close();
-        // 2. 매니저에게 "나 닫혔다" 보고
-        UIManager.instance.Pop(this);
-        onHide?.Invoke();
-        onHided?.Invoke();
+        if (closeInProgress)
+            return;
+
+        closeInProgress = true;
+        try
+        {
+            if (keyNavigator != null)
+                keyNavigator.ConfirmCurrentSelection();
+
+            base.Close();
+            UIManager.instance.Pop(this);
+            onHide?.Invoke();
+            onHided?.Invoke();
+        }
+        finally
+        {
+            closeInProgress = false;
+        }
     }
     public void InitUI()
     {
@@ -94,9 +108,18 @@ public class UIWindow : UIBase, IUI, IUIInputHandler
     public void Hide() => Close();
 
     // UIManager가 전달한 명령을 내부 선택기로 넘긴다.
-    public void HandleInput(KeyCode key)
+    public virtual void HandleInput(KeyCode key)
     {
-        if (!inputActionEnabled || keyNavigator == null)
+        if (!inputActionEnabled)
+            return;
+
+        if (key == KeyCode.Escape)
+        {
+            Close();
+            return;
+        }
+
+        if (keyNavigator == null)
             return;
 
         keyNavigator.SynchronizePointerSelection();

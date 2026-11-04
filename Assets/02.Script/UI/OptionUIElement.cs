@@ -6,13 +6,16 @@ using static SoundUIElement;
 
 public class OptionUIElement : CarouselUIElement
 {
+    protected override Graphic GetCurrentOptionText() => null;
+
     public Image leftImage;
     [SerializeField] public List<customSelectImage> leftImages = new List<customSelectImage>(); //선택대상마다 바뀌는 이미지를 집어넣는 곳
     public Image rightImage;
     [SerializeField] public List<customSelectImage> rightImages = new List<customSelectImage>(); //선택대상마다 바뀌는 이미지를 집어넣는 곳
-    private void Awake()
+    protected override void Awake()
     {
-        UnSelected();
+        base.Awake();
+        ChangeCustomImage(selectState.unselect);
     }
     public void ChangeCustomImage(selectState state)
     {
@@ -33,13 +36,13 @@ public class OptionUIElement : CarouselUIElement
     }
     public override void Selected()
     {
-        PlaySelectionAnimation(FadeSelectionImage(image, 1f, 0.2f));
+        base.Selected();
         ChangeCustomImage(selectState.select);
     }
 
     public override void UnSelected()
     {
-        PlaySelectionAnimation(FadeSelectionImage(image, 0f, 0.2f));
+        base.UnSelected();
         ChangeCustomImage(selectState.unselect);
     }
 }

@@ -118,6 +118,8 @@ public class GameManager : MonoBehaviour
 
     public void NextStage(Stage nextStage)
     {
+        if (nextStage == null)
+            return;
         if (currentStage != null)
         {
 #if UNITY_EDITOR

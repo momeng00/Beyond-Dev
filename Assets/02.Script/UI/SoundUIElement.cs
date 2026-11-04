@@ -1,6 +1,5 @@
 ﻿using CarouselUI;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,11 +20,16 @@ public class SoundUIElement : CarouselUIElement
     public Image targetImage; //바뀔 이미지
     [SerializeField]public List<customSelectImage> images = new List<customSelectImage>(); //선택대상마다 바뀌는 이미지를 집어넣는 곳
     public Slider slider;
+    public override Selectable SelectionTarget => slider;
+    protected override Graphic SecondarySelectionGraphic => targetImage;
+    protected override Graphic GetCurrentOptionText() => null;
+
     private float _volume;
     public SoundType soundType;
-    private void Awake()
+    protected override void Awake()
     {
-        UnSelected();
+        base.Awake();
+        ApplyCustomSprite(selectState.unselect);
     }
     private void Start()
     {
@@ -66,30 +70,24 @@ public class SoundUIElement : CarouselUIElement
     }
     public void ChangeCustomImage(selectState state)
     {
-        PlaySelectionAnimation(ChangeCustomImageCoroutine(state));
+        ApplyCustomSprite(state);
+        SetSelectionColor(state == selectState.select, selectionColors.fadeDuration);
     }
 
-    private IEnumerator ChangeCustomImageCoroutine(selectState state)
+    private void ApplyCustomSprite(selectState state)
     {
-        if (targetImage == null)
-            yield break;
+        if (targetImage == null || images == null)
+            return;
 
-        Sprite targetSprite = null;
         foreach (var image in images)
         {
-            if (image.state == state)
-            {
-                targetSprite = image.sprite;
-                break;
-            }
+            if (image.state != state)
+                continue;
+
+            if (image.sprite != null)
+                targetImage.sprite = image.sprite;
+            return;
         }
-
-        if (targetSprite == null)
-            yield break;
-
-        yield return FadeSelectionImage(targetImage, 0.7f, 0.1f);
-        targetImage.sprite = targetSprite;
-        yield return FadeSelectionImage(targetImage, 1f, 0.1f);
     }
 
     public override void PressNext()
@@ -105,11 +103,13 @@ public class SoundUIElement : CarouselUIElement
     }
     public override void Selected()
     {
-        ChangeCustomImage(selectState.select);
+        base.Selected();
+        ApplyCustomSprite(selectState.select);
     }
 
     public override void UnSelected()
     {
-        ChangeCustomImage(selectState.unselect);
+        base.UnSelected();
+        ApplyCustomSprite(selectState.unselect);
     }
 }
