@@ -1,4 +1,4 @@
-public class Die : CharacterStateBase
+﻿public class Die : CharacterStateBase
 {
     public override void EnterState()
     {

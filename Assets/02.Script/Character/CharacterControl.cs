@@ -367,7 +367,8 @@ public class CharacterControl : MonoBehaviour, IReset, IDetected, IMovable
                 stateMachine.ChangeState(CharacterStateID.Idle);
 
             yield return null;
-            MainCameraController.Instance.CameraReset();
+            if(MainCameraController.Instance !=null)
+                MainCameraController.Instance.CameraReset();
         }
         finally
         {
