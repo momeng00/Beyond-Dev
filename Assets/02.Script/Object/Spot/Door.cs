@@ -18,9 +18,16 @@ public class Door : MonoBehaviour
         }
     }
 
+    // 이 문에 연결된 아이템이 모두 충족됐는지 확인한다.
     public bool IsSatisfied()
     {
-        foreach (OpenDoorItem item in satisfiedItem)
+        return AreItemsSatisfied(satisfiedItem);
+    }
+
+    // 충돌체를 건드리지 않고 전달받은 목록만 검사한다. 조건이 없으면 바로 충족된다.
+    public static bool AreItemsSatisfied(List<OpenDoorItem> items)
+    {
+        foreach (OpenDoorItem item in items)
         {
             if (!item.IsSatisfied())
             {

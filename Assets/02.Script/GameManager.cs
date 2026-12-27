@@ -88,6 +88,10 @@ public class GameManager : MonoBehaviour
     public UIWindow pauseMenu;
     private UIBase _pauseMenuInstance;
     public Stage startStage;
+#if UNITY_EDITOR
+    [Tooltip("테스트 씬에서 스테이지 진입과 마지막 클리어 시 연출을 자동 재생합니다.")]
+    public bool autoPlayStory = false;
+#endif
     public Stage currentStage;
     public UnityEvent sceneStart;
     private bool sceneFlag=false;

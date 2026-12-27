@@ -64,6 +64,9 @@ public class PushBlock : Block
         focusAnimation.Play("Default");
         foreach (var popup in PopUpList)
         {
+            // 빈 팝업 칸이 있어도 재시작 처리를 끝까지 진행한다.
+            if (popup == null) continue;
+
             NormalPopUp sample = popup.GetComponent<NormalPopUp>();
             if (sample != null)
             {

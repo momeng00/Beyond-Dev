@@ -59,7 +59,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a2893961ce6d039458133d01cc3b6170, type: 2}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -82,7 +82,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 999
   m_Sprite: {fileID: 7482667652216324306, guid: 874a2ee887c335a44a4a69f64252f5b2, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.2}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 1
@@ -104,6 +104,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 816b3ec394f875f4ea4d97579a104bb0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DownloadStation
+  previewPrefab: {fileID: 223000, guid: 21a44192ea0144c0ab8b9b63d9db71e0, type: 3}
+  screenOpen: 0
   partnerStation: {fileID: 0}
   switches:
   - {fileID: 0}

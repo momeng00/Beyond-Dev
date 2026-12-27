@@ -79,6 +79,9 @@ public abstract class Block : MonoBehaviour, IReset
         //eventListeners = new List<IEventListener>(listeners);
         foreach (var obj in PopUpList)
         {
+            // 빈 팝업 칸은 건너뛰고 나머지 리스너를 등록한다.
+            if (obj == null) continue;
+
             // GameObject에서 인터페이스 추출 (TryGetComponent가 효율적)
             if (obj.TryGetComponent(out IEventListener evt))
             {

@@ -6,6 +6,15 @@ public class UploadStation : Spot, ISwitchable, IReset
     public List<DownloadStation> partnerStations = new List<DownloadStation>();
     public List<Switch> switches;
 
+    // 기존 배치는 스프라이트 크기를 따르고, 해제하면 직접 편집한 Collider를 사용한다.
+    [SerializeField] private bool fitColliderToSprite = true;
+    // 촬영할 월드 레이어다. 전송 블록과 UI는 별도로 제외한다.
+    [SerializeField] private LayerMask captureLayers = ~0;
+    // 업로드 영역 한 유닛에 할당할 가로·세로 픽셀 수다.
+    [SerializeField, Min(1)] private int pixelsPerUnit = 32;
+    // 이 업로더의 모든 다운로드 목적지가 공유하는 촬영 결과다.
+    private readonly StationCapture capture = new StationCapture();
+
     private BoxCollider2D col;
     private Animator ani;
     private Material material;
@@ -37,32 +46,29 @@ public class UploadStation : Spot, ISwitchable, IReset
         ani = GetComponentInChildren<Animator>();
     }
 
+    // 업로드 판정과 배경 촬영에 사용할 동일한 Collider를 먼저 준비한다.
     private void Start()
     {
-        partnerInit();
+        col.isTrigger = true;
+        if (fitColliderToSprite)
+        {
+            col.size = spriteRenderer.size;
+            // 업로드 스프라이트의 피벗은 오른쪽 위다.
+            col.offset = -col.size * 0.5f;
+        }
 
         foreach (Switch sw in switches)
         {
-            sw.SetSwitch(this);
+            if (sw != null)
+                sw.SetSwitch(this);
         }
-
-        col.isTrigger = true;
-
-        // SpriteRenderer의 크기에 Collider 크기 맞추기
-        col.size = spriteRenderer.size;
-
-        // Sprite Pivot이 우측 상단이므로
-        // Collider 중심을 좌측 아래로 Size의 절반만큼 이동
-        col.offset = new Vector2(
-            -spriteRenderer.size.x * 0.5f,
-            -spriteRenderer.size.y * 0.5f
-        );
 
         stationState = false;
 
         GameManager.Instance.OnReset += ResetAction;
     }
 
+    // 원본을 숨긴 다음 배경을 촬영하고 같은 중심을 기준으로 블록을 복제한다.
     public void invisibleBlock()
     {
         if (!stationState || !object.ReferenceEquals(selectedDownloadStation, null))
@@ -73,6 +79,10 @@ public class UploadStation : Spot, ISwitchable, IReset
             sp.GetComponent<SpriteRenderer>().enabled = false;
         }
 
+        // 촬영과 블록 이동에 동일한 월드 좌표를 쓴다.
+        Bounds area = col.bounds;
+        CapturePreview(area);
+
         foreach (DownloadStation requester in partnerStations)
         {
             if (requester == null)
@@ -80,11 +90,11 @@ public class UploadStation : Spot, ISwitchable, IReset
 
             foreach (GameObject ob in uploadList)
             {
-                Vector3 comparative = transform.position - ob.transform.position;
+                // 업로드 영역의 중심에서 블록까지의 월드 오프셋이다.
+                Vector3 blockOffset = ob.transform.position - area.center;
 
                 GameObject clone = PoolingGet(ob, requester);
 
-                clone.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
                 clone.GetComponent<Collider2D>().enabled = false;
 
                 if (!clone.activeSelf)
@@ -94,8 +104,7 @@ public class UploadStation : Spot, ISwitchable, IReset
 
                 clone.GetComponent<SpriteRenderer>().enabled = true;
 
-                clone.transform.position =
-                    requester.transform.position - comparative;
+                clone.transform.position = requester.transform.position + blockOffset;
 
                 if (!requester.blocks.Contains(clone))
                 {
@@ -195,18 +204,54 @@ public class UploadStation : Spot, ISwitchable, IReset
         return true;
     }
 
-    public void partnerInit()
+    // 업로드가 수락된 시점에만 촬영하고 각 목적지에 같은 이미지를 연결한다.
+    private void CapturePreview(Bounds area)
     {
+        // 배경에 전송 대상이 남으면 복제 블록과 두 번 보이므로 제외한다.
+        RenderTexture preview = capture.Capture(area, captureLayers.value & ~layerMask.value, pixelsPerUnit);
+        // 같은 업로더에 연결된 다운로드 화면이다.
         foreach (DownloadStation partner in partnerStations)
         {
             if (partner != null)
-            {
-                partner.GetPartnerDate(
-                    transform.position,
-                    spriteRenderer.size
-                );
-            }
+                partner.SetPreview(preview, area.size);
         }
+    }
+
+    // 활성 업로드를 유지한 채 스테이지가 다시 켜지면 화면만 복구한다.
+    private void OnEnable()
+    {
+        if (stationState && selectedDownloadStation == null)
+            CapturePreview(col.bounds);
+    }
+
+    // 스테이지를 벗어나면 화면 참조부터 제거하고 촬영 버퍼를 반환한다.
+    private void OnDisable()
+    {
+        ClearPreview();
+    }
+
+    // 마지막 화면까지 닫힌 후에만 공유 텍스처를 반환한다.
+    internal void ReleaseClosedPreview()
+    {
+        // 다른 목적지에서 아직 사용 중인 배경은 유지한다.
+        foreach (DownloadStation partner in partnerStations)
+        {
+            if (partner != null && partner.NeedsPreview)
+                return;
+        }
+        ClearPreview();
+    }
+
+    // 여러 목적지가 공유하는 텍스처는 업로더만 해제한다.
+    private void ClearPreview()
+    {
+        // 해제할 텍스처를 참조하는 다운로드 화면이다.
+        foreach (DownloadStation partner in partnerStations)
+        {
+            if (partner != null)
+                partner.SetPreview(null, Vector2.zero);
+        }
+        capture.Release();
     }
 
     public void PoolingReturn()
@@ -289,9 +334,9 @@ public class UploadStation : Spot, ISwitchable, IReset
 
     private bool IsFullyContained(Bounds blockBounds)
     {
-        return
-            col.bounds.Contains(blockBounds.min) &&
-            col.bounds.Contains(blockBounds.max);
+        Bounds area = col.bounds;
+
+        return area.Contains(blockBounds.min) && area.Contains(blockBounds.max);
     }
 
     private void OnTriggerExit2D(Collider2D collision)
@@ -312,8 +357,10 @@ public class UploadStation : Spot, ISwitchable, IReset
         }
     }
 
+    // 정적 원본에서 복제한 물체는 Kinematic으로 바꾼 뒤 속도를 초기화한다.
     private GameObject PoolingGet(GameObject original, DownloadStation requester)
     {
+        // 목적지별로 원본 하나에 대응하는 복제본 키다.
         var key = (original, requester);
         if (!readyList.TryGetValue(key, out GameObject clone) || clone == null)
         {
@@ -321,8 +368,11 @@ public class UploadStation : Spot, ISwitchable, IReset
             readyList[key] = clone;
         }
 
-        clone.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
-        clone.GetComponent<Rigidbody2D>().angularVelocity = 0f;
+        // 대기 중에는 충돌 없이 정지할 복제본의 물리 컴포넌트다.
+        Rigidbody2D body = clone.GetComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.linearVelocity = Vector2.zero;
+        body.angularVelocity = 0f;
         return clone;
     }
 
@@ -330,9 +380,11 @@ public class UploadStation : Spot, ISwitchable, IReset
     {
     }
 
+    // 재시작 시 복제 블록과 이전 배경을 함께 정리한다.
     public void ResetAction()
     {
         PoolingReturn();
+        ClearPreview();
 
         foreach (GameObject clone in readyList.Values)
         {
